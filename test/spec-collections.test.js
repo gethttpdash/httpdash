@@ -66,7 +66,7 @@ test('the first path with a document wins; an unreachable service is not tried a
   assert.ok(down.unreachable && /ECONNREFUSED/.test(down.error));
   assert.deepStrictEqual(fetched.filter((u) => u.startsWith('http://down')), ['http://down:1/v3/api-docs']);
   const none = await findSpec('http://cache:6379', ['/v3/api-docs', '/openapi.json'], fetchDoc);
-  assert.match(none.error, /no API document at \/v3\/api-docs, \/openapi\.json/);
+  assert.match(none.error, /no API document or endpoint listing at \/v3\/api-docs, \/openapi\.json/);
 });
 
 test('each service with a document gets a collection whose requests use its own variable', async () => {

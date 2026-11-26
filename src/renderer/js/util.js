@@ -126,6 +126,11 @@ HD.button = (label, onClick, opts = {}) => h('button', {
   onclick: onClick,
 }, opts.icon ? HD.icon(opts.icon) : null, label ? h('span', label) : null);
 
+/** A name that can be changed in place (a request's, an environment's…): its field, and a pencil
+    that says so; the pencil selects the name to type over it. */
+HD.editableName = (input) => h('span.title-edit', input,
+  h('button.title-edit-icon', { type: 'button', tabindex: '-1', title: 'Rename', 'aria-hidden': 'true', onclick: () => { input.focus(); input.select(); } }, HD.icon('edit')));
+
 HD.select = (options, value, onChange, cls = '') => {
   const el = h('select', { class: `select ${cls}`, onchange: (e) => onChange(e.target.value) },
     options.map((o) => {

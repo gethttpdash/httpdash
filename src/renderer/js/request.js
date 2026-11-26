@@ -130,10 +130,10 @@
     // Header: breadcrumb + name + actions.
     const ctx = context();
     const crumbs = ctx.found ? [ctx.collection.name, ...ctx.found.parents.map((p) => p.name)] : [];
-    const nameInput = h('input.title-input', { 'aria-label': 'Name',
+    const nameInput = HD.editableName(h('input.title-input', { 'aria-label': 'Name',
       value: draft.name, spellcheck: 'false',
       oninput: (e) => { draft.name = e.target.value; markDirty(); },
-    });
+    }));
     const examples = ctx.found && ctx.found.node.examples ? ctx.found.node.examples : [];
     // A request that isn't in a collection yet says so, and where Save will suggest keeping it.
     const unsavedNote = () => {

@@ -1100,6 +1100,10 @@ handle('discovery:sync', async ({ config, values, collection, serviceCollections
   return out;
 });
 
+// Requests from history filed into the discovered services' collections (history-filing.js).
+const historyFiling = require('../core/history-filing');
+handle('history:planFiling', (args) => historyFiling.plan(args));
+
 // Traffic by instance for a discovery source (counted by balancer.js as requests are sent).
 handle('discovery:metrics', (sourceId) => balancer.metrics(sourceId));
 handle('discovery:resetMetrics', (sourceId) => { balancer.reset(sourceId); return true; });

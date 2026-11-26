@@ -478,6 +478,7 @@
   };
   HD.on('console', HD.debounce(() => { renderConsole(); renderStatusbar(); }, 50));
 
+  const stacked = () => (S.ws.ui.layout || 'vertical') === 'vertical';
   const renderStatusbar = () => {
     const bar = document.getElementById('statusbar');
     HD.clear(bar);
@@ -490,10 +491,13 @@
       (HD.tunnelIndicator && HD.tunnelIndicator()) || '',
       HD.button('Cookies', () => HD.showCookies(), { icon: 'cookie', ghost: true, small: true }),
       HD.button('Runner', () => HD.openRunner(), { icon: 'play', ghost: true, small: true }),
-      HD.button('', () => { S.ws.ui.layout = (S.ws.ui.layout || 'vertical') === 'vertical' ? 'horizontal' : 'vertical'; HD.save(); HD.renderActiveTab(); }, { icon: (S.ws.ui.layout || 'vertical') === 'vertical' ? 'columns' : 'rows', ghost: true, small: true, title: 'Toggle request/response layout' }));
+      // The icon shows the layout a click switches to, so it's drawn again with the bar.
+      HD.button('', () => { S.ws.ui.layout = stacked() ? 'horizontal' : 'vertical'; HD.save(); HD.renderActiveTab(); renderStatusbar(); },
+        { icon: stacked() ? 'columns' : 'rows', ghost: true, small: true, title: stacked() ? 'Put the response beside the request' : 'Put the response below the request' }));
   };
 
   HD.on('tunnels', () => renderStatusbar());
+  HD.on('layout', () => renderStatusbar()); // its switch shows the other layout
 
   // The rail takes about 95px of the sidebar; below 300 the list's search box is too short to read.
   const SIDEBAR_MIN = 300, SIDEBAR_MAX = 600;

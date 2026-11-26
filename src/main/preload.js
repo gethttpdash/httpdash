@@ -95,6 +95,7 @@ contextBridge.exposeInMainWorld('api', {
   syncDiscovery: invoke('discovery:sync'),
   discoveryMetrics: invoke('discovery:metrics'),
   resetDiscoveryMetrics: invoke('discovery:resetMetrics'),
+  planHistoryFiling: invoke('history:planFiling'),
   exportReport: invoke('report:export'),
   openExternal: invoke('shell:openExternal'),
   lock: {

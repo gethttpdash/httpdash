@@ -222,9 +222,8 @@ textarea.input { height: auto; padding: 8px; resize: vertical; font-family: var(
 
 /* Main layout */
 #main { flex: 1; display: flex; min-height: 0; }
-#sidebar-wrap { position: relative; flex: none; border-right: 1px solid var(--border); background: var(--bg-2); display: flex; min-width: 0; }
+#sidebar-wrap { position: relative; flex: none; background: var(--bg-2); display: flex; min-width: 0; } /* its resizer is its right border */
 #sidebar { flex: 1; display: flex; min-width: 0; }
-#sidebar-resize { position: absolute; right: -5px; top: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 5; }
 #workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #content { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 #statusbar { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border-top: 1px solid var(--border); background: var(--bg-2); flex: none; }
@@ -305,12 +304,14 @@ textarea.input { height: auto; padding: 8px; resize: vertical; font-family: var(
 .req-section > .req-panel { flex: 1 0 120px; }
 .layout-h .req-section { flex-basis: 50%; }
 .res-pane { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.split-handle { flex: none; background: var(--bg-3); position: relative; }
-.split-handle.horizontal { height: 6px; cursor: row-resize; border-block: 1px solid var(--border); }
-.split-handle.vertical { width: 6px; cursor: col-resize; border-inline: 1px solid var(--border); }
-.split-handle::after { content: ''; position: absolute; inset: -3px; }
-.split-handle:hover, .split-handle.dragging { background: color-mix(in srgb, var(--accent) 18%, var(--bg-3)); }
-/* Resizers: a grip in the middle shows where to drag, and turns the accent color on hover and while dragging. */
+/* Resizers, all alike: the sidebar's, the console's, request/response and the flow's results. Each is
+   a 6px band of its own between the parts it resizes, never laid over them, so a scroll bar next to
+   it stays reachable. A grip in the middle shows where to drag; it turns the accent color on hover
+   and while dragging. */
+.split-handle, #sidebar-resize, .console-resize { flex: none; position: relative; background: var(--bg-3); }
+.split-handle.vertical, #sidebar-resize { width: 6px; cursor: col-resize; border-inline: 1px solid var(--border); }
+.split-handle.horizontal, .console-resize { height: 6px; cursor: row-resize; border-block: 1px solid var(--border); }
+.split-handle:hover, .split-handle.dragging, #sidebar-resize:hover, #sidebar-resize.dragging, .console-resize:hover, .console-resize.dragging { background: color-mix(in srgb, var(--accent) 18%, var(--bg-3)); }
 .split-handle::before, #sidebar-resize::before, .console-resize::before {
   content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
   background: color-mix(in srgb, var(--text-3) 55%, transparent); border-radius: 2px; transition: background 0.12s;
@@ -319,7 +320,6 @@ textarea.input { height: auto; padding: 8px; resize: vertical; font-family: var(
 .split-handle.horizontal::before, .console-resize::before { width: 40px; height: 4px; }
 .split-handle:hover::before, .split-handle.dragging::before, #sidebar-resize:hover::before, #sidebar-resize.dragging::before,
 .console-resize:hover::before, .console-resize.dragging::before { background: var(--accent); }
-#sidebar-resize:hover, #sidebar-resize.dragging, .console-resize:hover, .console-resize.dragging { background: color-mix(in srgb, var(--accent) 25%, transparent); }
 .req-header { display: flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 44px; container-type: inline-size; }
 /* In a narrow header the version chip and the unsaved note would be cut to an icon or a letter: they
    go, and the Versions menu and Save still say the same. */
@@ -330,6 +330,12 @@ textarea.input { height: auto; padding: 8px; resize: vertical; font-family: var(
 .kind-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); font-weight: 600; margin-right: 6px; }
 .title-input { flex: 1; min-width: 120px; border: 1px solid transparent; background: transparent; border-radius: 4px; padding: 3px 6px; font-weight: 600; font-size: 14px; color: var(--text); }
 .title-input:hover { border-color: var(--border); }
+/* An editable name and its pencil (HD.editableName): the field is as wide as the name, so the pencil sits right after it. */
+.title-edit { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.title-edit .title-input { flex: 0 1 auto; min-width: 4ch; max-width: 100%; field-sizing: content; }
+.title-edit-icon { all: unset; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; color: var(--text-3); cursor: pointer; flex: none; }
+.title-edit-icon svg { width: 14px; height: 14px; }
+.title-edit-icon:hover, .title-edit:focus-within .title-edit-icon { color: var(--text); background: var(--bg-3); }
 .title-static { font-weight: 600; font-size: 14px; color: var(--text); }
 .req-header-actions { display: flex; gap: 6px; align-items: center; flex: none; }
 .url-bar { display: flex; gap: 0; padding: 0 16px 10px; align-items: stretch; }
@@ -583,9 +589,8 @@ mark.search-hit { background: color-mix(in srgb, var(--accent) 28%, transparent)
 .runner-row.open .runner-detail { display: flex; }
 
 /* Console */
-#console { display: none; flex-direction: column; height: 220px; border-top: 1px solid var(--border); background: var(--bg-2); position: relative; flex: none; }
+#console { display: none; flex-direction: column; height: 220px; background: var(--bg-2); position: relative; flex: none; } /* its resizer is its top border */
 #console.open { display: flex; }
-.console-resize { position: absolute; top: -5px; left: 0; right: 0; height: 10px; cursor: row-resize; z-index: 5; }
 .console-head { display: flex; align-items: center; gap: 12px; padding: 4px 8px 4px 12px; border-bottom: 1px solid var(--border); }
 .console-list { flex: 1; overflow: auto; font-family: var(--mono); font-size: 12px; padding: 4px 0; }
 .console-line { display: flex; gap: 10px; padding: 2px 12px; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }

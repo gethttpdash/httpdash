@@ -231,6 +231,79 @@
     return out;
   };
 
+  // ---- Filing history into the services' collections (history-filing.js) ----------------------
+
+  // Every service the last syncs found, with its variable and the URLs its requests were sent to.
+  const discoveredServices = () => {
+    const out = [];
+    for (const src of sources()) {
+      for (const s of (src.lastSync && src.lastSync.services) || []) {
+        if (!s.variable) continue;
+        out.push({ key: `${src.id}:${s.name}`, service: s.name, variable: s.variable, urls: [s.url, ...(s.instances || []).map((i) => i.url)].filter(Boolean), src });
+      }
+    }
+    return out;
+  };
+  const serviceCollection = (src, service) => {
+    if (isOpenApi(src)) return collectionOf(src);
+    const id = (src.serviceCollectionIds || {})[service];
+    return (id && S.ws.collections.find((c) => c.id === id)) || null;
+  };
+  const HISTORY_FOLDER = 'From history';
+
+  /**
+   * Files history entries (all of them by default) into the collections of the services they were
+   * sent to: new requests go in a "From history" folder; a service with no collection yet gets one,
+   * which its source then keeps like the collections it builds from documents.
+   */
+  HD.fileHistoryIntoServices = async (entries = S.ws.history) => {
+    const services = discoveredServices();
+    if (!services.length) {
+      HD.toast('No discovered services yet. Add a discovery source and sync it first.', 'warn', 6000);
+      return null;
+    }
+    const collections = Object.fromEntries(services.map((s) => [s.key, serviceCollection(s.src, s.service)]));
+    const res = await window.api.planHistoryFiling({
+      entries: entries.map((e) => ({ method: e.method, url: e.url, request: e.request, status: e.status, error: e.error, saved: !!(e.requestId && HD.find(e.requestId)) })),
+      services: services.map(({ src, ...s }) => s),
+      collections,
+    });
+    let added = 0;
+    const touched = [];
+    for (const p of res.plans) {
+      if (!p.add.length) continue;
+      const s = services.find((x) => x.key === p.key);
+      let col = collections[p.key];
+      if (!col) {
+        col = HD.newCollection(p.service);
+        col.description = `Requests sent to the ${p.service} service, filed from history.`;
+        col.discoveredService = { sourceId: s.src.id, service: p.service };
+        S.ws.collections.push(col);
+        if (isOpenApi(s.src)) s.src.collectionId = col.id;
+        else (s.src.serviceCollectionIds = s.src.serviceCollectionIds || {})[p.service] = col.id;
+      }
+      let folder = col.items.find((x) => x.type === 'folder' && x.name === HISTORY_FOLDER);
+      if (!folder) { folder = HD.newFolder(HISTORY_FOLDER); col.items.push(folder); }
+      for (const a of p.add) folder.items.push(HD.newRequestItem(a.name, a.request));
+      added += p.add.length;
+      touched.push(col);
+    }
+    const already = res.plans.reduce((n, p) => n + p.already, 0);
+    const extra = [
+      already ? `${already} already there` : '',
+      res.unmatched ? `${res.unmatched} not sent to a discovered service` : '',
+    ].filter(Boolean).join(', ');
+    if (added) {
+      HD.save();
+      HD.renderSidebar();
+      HD.toast(`Filed ${plural(added, 'request')} into ${plural(touched.length, 'service collection')}${extra ? ` (${extra})` : ''}.`, 'success', 7000);
+      if (touched.length === 1) openCollection(touched[0].id);
+    } else {
+      HD.toast(`Nothing new to file${extra ? `: ${extra}` : ''}.`, 'info', 6000);
+    }
+    return { added, collections: touched.map((c) => c.id), already, unmatched: res.unmatched, skipped: res.skipped };
+  };
+
   // Calls the registry. With previewOnly, nothing is written: the result says what would change.
   // updateSpecs: false only creates the service collections that are missing (a sync at startup).
   const call = (src, previewOnly, expectHash = null, { updateSpecs = true } = {}) => {
@@ -265,7 +338,7 @@
   ].filter(Boolean).join(', ') || 'no changes';
   // What lastSync keeps of each service's collection (not the collection itself).
   const specRecord = (x) => ({
-    service: x.service, variable: x.variable, status: x.status, error: x.error, docUrl: x.docUrl, spec: x.spec, operations: x.operations,
+    service: x.service, variable: x.variable, status: x.status, error: x.error, docUrl: x.docUrl, from: x.from, spec: x.spec, operations: x.operations,
     collectionId: x.collection ? x.collection.id : undefined, requests: x.requests ? requestSummary(x.requests) : undefined, shapes: x.shapes,
   });
 
@@ -495,10 +568,10 @@
         text('variablePattern', 'Variable name pattern', '{name}_url', '{name} is the service name in lower_snake_case; {NAME} in UPPER_CASE.')),
       check('keepMissing', 'Keep variables for services that disappear from the registry'),
       !isOpenApi(src) ? h('div.section-title', 'API collections') : null,
-      !isOpenApi(src) ? check('specCollections', 'Also create a collection from each service\'s API document (OpenAPI / Swagger)') : null,
+      !isOpenApi(src) ? check('specCollections', 'Also create a collection from each service\'s API document (OpenAPI / Swagger), or its Spring Boot /actuator/mappings') : null,
       !isOpenApi(src) && src.specCollections ? h('div.dep-grid',
-        text('specPaths', 'Where each service publishes it', '/v3/api-docs, /v2/api-docs, /openapi.json, /swagger/v1/swagger.json, /api-json',
-          'Paths under each service\'s URL, tried in order; the first that returns an OpenAPI document is used. Empty: the common ones (Spring, FastAPI, .NET, NestJS). Requests use the service\'s variable, so load balancing applies. Only a plain GET is sent: the registry\'s token and headers stay with the registry.')) : null,
+        text('specPaths', 'Where each service publishes it', '/v3/api-docs, /v2/api-docs, /openapi.json, /swagger/v1/swagger.json, /api-json, /actuator/mappings',
+          'Paths under each service\'s URL, tried in order; the first that returns an OpenAPI document, or a Spring Boot mappings listing (/actuator/mappings, for services with no document), is used. Empty: the common ones (Spring, FastAPI, .NET, NestJS, then the actuator). Requests use the service\'s variable, so load balancing applies. Only a plain GET is sent: the registry\'s token and headers stay with the registry.')) : null,
       check('verifySSL', 'Verify the registry\'s SSL certificate'),
       check('syncOnStartup', 'Sync automatically when HttpDash starts'),
       h('div.section-title', 'Load balancing'),
@@ -539,17 +612,23 @@
         src.environmentId ? HD.button('Open environment', () => HD.openEnvironment(src.environmentId), { ghost: true }) : null));
 
     // A service's API collection in the results: a link to it, or why there's none.
-    const ver = (spec) => (spec && spec.version ? ` · ${/^v/i.test(spec.version) ? spec.version : `v${spec.version}`}` : '');
+    // A collection read from Spring Boot's /actuator/mappings (no document) says so instead of a version.
+    const ver = (spec) => (!spec || !spec.version ? '' : spec.version === 'actuator' ? ' · from /actuator/mappings' : ` · ${/^v/i.test(spec.version) ? spec.version : `v${spec.version}`}`);
     const specCell = (x) => {
       if (!x) return h('td.muted', '—');
       const col = x.collectionId && S.ws.collections.find((c) => c.id === x.collectionId);
       if (col) {
+        // What the collection holds now: the synced operations and any requests filed from history.
+        let count = 0;
+        const walkItems = (items) => (items || []).forEach((it) => (it.type === 'folder' ? walkItems(it.items) : count++));
+        walkItems(col.items);
+        const origin = x.status === 'none' || x.status === 'unreachable' ? ' · filed from history' : ver(x.spec);
         return h('td', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openCollection(col.id); } }, col.name),
-          h('span.muted.small', ` · ${plural(x.operations || 0, 'request')}${ver(x.spec)}`),
+          h('span.muted.small', { title: x.docUrl || '' }, ` · ${plural(count, 'request')}${origin}`),
           x.requests && x.status === 'synced' ? h('span.muted.small', { title: x.requests }, ` · ${x.requests}`) : null);
       }
       if (x.status === 'synced' || x.status === 'unchanged') return h('td', `${plural(x.operations || 0, 'operation')}`, h('span.muted.small', ver(x.spec)));
-      return h('td.muted.small', { title: x.error || '' }, x.status === 'unreachable' ? 'Not reachable' : 'No API document');
+      return h('td.muted.small', { title: x.error || '' }, x.status === 'unreachable' ? 'Not reachable' : 'No API document or mappings');
     };
     const renderResults = (res, diff) => {
       HD.clear(results);
@@ -776,14 +855,14 @@
     root.appendChild(h('div.container-view',
       h('div.req-header',
         h('div.breadcrumb', h('span.kind-label', 'Service discovery'),
-          h('input.title-input', { 'aria-label': 'Name', value: src.name, spellcheck: 'false', oninput: (e) => {
+          HD.editableName(h('input.title-input', { 'aria-label': 'Name', value: src.name, spellcheck: 'false', oninput: (e) => {
             src.name = e.target.value;
             touch();
             HD.renderSidebar();
             HD.renderTabBar();
             const help = root.querySelector('.env-target-help');
             if (help && !src.environmentId) help.textContent = `A new environment named "${src.name}" is created on the first sync.`;
-          } })),
+          } }))),
         ls ? h('span.muted.small', ls.error ? h('span.text-error', `Last sync failed: ${ls.error}`) : `Last synced ${new Date(ls.time).toLocaleString()} · ${plural(ls.count, isOpenApi(src) ? 'operation' : 'service')}`) : null),
       HD.tabStrip([{ id: 'config', label: 'Configuration' }, { id: 'traffic', label: 'Traffic' }], sub, (id) => { tab.ui.sub = id; HD.save(); rerender(); }),
       sub === 'traffic' ? traffic : h('div',

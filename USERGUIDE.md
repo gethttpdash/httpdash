@@ -357,14 +357,30 @@ To add a registry, open **Environments** in the sidebar and click **Service disc
 
 ### A collection for every discovered service
 
-A Consul, Eureka, Kubernetes or custom JSON source can also build a collection for each service it finds, from the service's own OpenAPI (Swagger) document. Tick **Also create a collection from each service's API document** on the source, then sync:
+A Consul, Eureka, Kubernetes or custom JSON source can also build a collection for each service it finds, from the service's own OpenAPI (Swagger) document, or from its Spring Boot endpoint listing when it has no document. Tick **Also create a collection from each service's API document** on the source, then sync:
 
-- **Where to look:** each service's URL plus a path, tried in order until one returns an OpenAPI document, in JSON or YAML. Leave **Where each service publishes it** empty for the common ones: `/v3/api-docs` and `/v2/api-docs` (Spring), `/openapi.json` (FastAPI), `/swagger/v1/swagger.json` (.NET) and `/api-json` (NestJS). Or list your own, separated by commas. A full URL works too.
+- **Where to look:** each service's URL plus a path, tried in order until one returns an OpenAPI document, in JSON or YAML. Leave **Where each service publishes it** empty for the common ones: `/v3/api-docs` and `/v2/api-docs` (Spring), `/openapi.json` (FastAPI), `/swagger/v1/swagger.json` (.NET) and `/api-json` (NestJS), then `/actuator/mappings`. Or list your own, separated by commas. A full URL works too.
+- **Spring Boot services with no document:** if the service exposes the actuator's `mappings` endpoint, HttpDash reads it instead:
+  - each controller becomes a folder, and each handler method a request named after it (`getOrderById` is "Get order by id");
+  - path variables, and the query parameters and headers a mapping requires, are filled in;
+  - Spring's own endpoints (the error page, static resources, the actuator itself) and the documentation libraries' are left out.
+
+  The listing has no schemas, so bodies start as `{}`. The results table shows "from /actuator/mappings". The endpoint must be exposed (`management.endpoints.web.exposure.include=mappings`) and reachable without a login. Spring Boot 1's `/mappings` works too: add it to the paths.
 - **What you get:** one collection per service, with a request for every operation. The collection is named after the document's title, or after the service when the title is a framework default such as "OpenAPI definition". Requests use the service's own variable, such as `{{orders_url}}`, so load balancing, traffic by instance and Compare apply, and spec warnings check them against the document.
 - **Keeping up:** each sync brings every collection in step with its service's current document, in the same way as an OpenAPI source: new operations are added, ones that left the document are removed unless you changed them, and your edits, scripts and tests are kept. The results table shows each service's collection, its version and what changed, or why it has none (no document, or the service didn't answer).
 - **At startup**, if the source syncs automatically, only missing collections are created. Existing ones are updated when you sync by hand.
 - **Services that disappear** keep their collection; the report lists them. A collection you delete is created again on the next sync, unless you untick the option.
 - **Safety:** each service only gets a plain GET for its document. The registry's token and extra headers are never sent to the services.
+
+### Filing what you sent into the services' collections
+
+For services with no document and no actuator, the collection can grow from the requests you send. In **History**, click the **File into service collections** button (next to the trash can), or right-click one entry and choose **Save to its service's collection**:
+
+- **Which service:** an entry belongs to a service when its URL starts with the service's variable (`{{orders_url}}/...`), or was sent to the service's URL or one of its instances' (`http://10.0.1.5:8080/...`).
+- **How it's saved:** in the service's collection, in a **From history** folder, with the address replaced by the variable, so load balancing and traffic by instance apply. A service with no collection yet gets one, which its source then keeps like the others.
+- **IDs:** numbers, UUIDs and long hex IDs in the path become path variables named after the segment before them: `/orders/42` is saved as `/orders/:orderId`, with 42 as its value. Calls that differ only by an ID are saved once.
+- **Left out:** requests the collection already has (`/orders/42` when it has `/orders/:id`), requests already saved in a collection, failed ones and those answered 404 or 405. The message says how many were filed, how many were already there and how many weren't sent to a discovered service.
+- **Later syncs** keep the filed requests: a sync only changes the requests it made from a document.
 
 ### OpenAPI documents, versioned
 

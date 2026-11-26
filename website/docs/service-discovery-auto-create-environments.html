@@ -77,7 +77,7 @@
           </ul>
           <p class="docs-group">Services and networks</p>
           <ul>
-            <li><a href="service-discovery-auto-create-environments.html" data-search="service discovery (auto-create environments) a collection for every discovered service openapi documents, versioned load balancing and traffic by instance payloads compare instances" class="current" aria-current="page">Service discovery (auto-create environments)</a></li>
+            <li><a href="service-discovery-auto-create-environments.html" data-search="service discovery (auto-create environments) a collection for every discovered service filing what you sent into the services' collections openapi documents, versioned load balancing and traffic by instance payloads compare instances" class="current" aria-current="page">Service discovery (auto-create environments)</a></li>
             <li><a href="environment-diagrams.html" data-search="environment diagrams ">Environment diagrams</a></li>
             <li><a href="health-while-it-runs-profiling.html" data-search="health while it runs (profiling) ">Health while it runs (profiling)</a></li>
             <li><a href="where-a-request-went-on-the-network.html" data-search="where a request went on the network ">Where a request went on the network</a></li>
@@ -139,14 +139,37 @@
 </ul>
 <p><img src="img/14-discovery-preview.png" alt="Service discovery preview" loading="lazy"></p>
 <h3 id="a-collection-for-every-discovered-service"><a class="anchor" href="#a-collection-for-every-discovered-service" aria-hidden="true" tabindex="-1">#</a>A collection for every discovered service</h3>
-<p>A Consul, Eureka, Kubernetes or custom JSON source can also build a collection for each service it finds, from the service&#39;s own OpenAPI (Swagger) document. Tick <strong>Also create a collection from each service&#39;s API document</strong> on the source, then sync:</p>
+<p>A Consul, Eureka, Kubernetes or custom JSON source can also build a collection for each service it finds, from the service&#39;s own OpenAPI (Swagger) document, or from its Spring Boot endpoint listing when it has no document. Tick <strong>Also create a collection from each service&#39;s API document</strong> on the source, then sync:</p>
 <ul>
-<li><strong>Where to look:</strong> each service&#39;s URL plus a path, tried in order until one returns an OpenAPI document, in JSON or YAML. Leave <strong>Where each service publishes it</strong> empty for the common ones: <code>/v3/api-docs</code> and <code>/v2/api-docs</code> (Spring), <code>/openapi.json</code> (FastAPI), <code>/swagger/v1/swagger.json</code> (.NET) and <code>/api-json</code> (NestJS). Or list your own, separated by commas. A full URL works too.</li>
-<li><strong>What you get:</strong> one collection per service, with a request for every operation. The collection is named after the document&#39;s title, or after the service when the title is a framework default such as &quot;OpenAPI definition&quot;. Requests use the service&#39;s own variable, such as <code>{{orders_url}}</code>, so load balancing, traffic by instance and Compare apply, and spec warnings check them against the document.</li>
-<li><strong>Keeping up:</strong> each sync brings every collection in step with its service&#39;s current document, in the same way as an OpenAPI source: new operations are added, ones that left the document are removed unless you changed them, and your edits, scripts and tests are kept. The results table shows each service&#39;s collection, its version and what changed, or why it has none (no document, or the service didn&#39;t answer).</li>
-<li><strong>At startup</strong>, if the source syncs automatically, only missing collections are created. Existing ones are updated when you sync by hand.</li>
-<li><strong>Services that disappear</strong> keep their collection; the report lists them. A collection you delete is created again on the next sync, unless you untick the option.</li>
-<li><strong>Safety:</strong> each service only gets a plain GET for its document. The registry&#39;s token and extra headers are never sent to the services.</li>
+<li><p><strong>Where to look:</strong> each service&#39;s URL plus a path, tried in order until one returns an OpenAPI document, in JSON or YAML. Leave <strong>Where each service publishes it</strong> empty for the common ones: <code>/v3/api-docs</code> and <code>/v2/api-docs</code> (Spring), <code>/openapi.json</code> (FastAPI), <code>/swagger/v1/swagger.json</code> (.NET) and <code>/api-json</code> (NestJS), then <code>/actuator/mappings</code>. Or list your own, separated by commas. A full URL works too.</p>
+</li>
+<li><p><strong>Spring Boot services with no document:</strong> if the service exposes the actuator&#39;s <code>mappings</code> endpoint, HttpDash reads it instead:</p>
+<ul>
+<li>each controller becomes a folder, and each handler method a request named after it (<code>getOrderById</code> is &quot;Get order by id&quot;);</li>
+<li>path variables, and the query parameters and headers a mapping requires, are filled in;</li>
+<li>Spring&#39;s own endpoints (the error page, static resources, the actuator itself) and the documentation libraries&#39; are left out.</li>
+</ul>
+<p>The listing has no schemas, so bodies start as <code>{}</code>. The results table shows &quot;from /actuator/mappings&quot;. The endpoint must be exposed (<code>management.endpoints.web.exposure.include=mappings</code>) and reachable without a login. Spring Boot 1&#39;s <code>/mappings</code> works too: add it to the paths.</p>
+</li>
+<li><p><strong>What you get:</strong> one collection per service, with a request for every operation. The collection is named after the document&#39;s title, or after the service when the title is a framework default such as &quot;OpenAPI definition&quot;. Requests use the service&#39;s own variable, such as <code>{{orders_url}}</code>, so load balancing, traffic by instance and Compare apply, and spec warnings check them against the document.</p>
+</li>
+<li><p><strong>Keeping up:</strong> each sync brings every collection in step with its service&#39;s current document, in the same way as an OpenAPI source: new operations are added, ones that left the document are removed unless you changed them, and your edits, scripts and tests are kept. The results table shows each service&#39;s collection, its version and what changed, or why it has none (no document, or the service didn&#39;t answer).</p>
+</li>
+<li><p><strong>At startup</strong>, if the source syncs automatically, only missing collections are created. Existing ones are updated when you sync by hand.</p>
+</li>
+<li><p><strong>Services that disappear</strong> keep their collection; the report lists them. A collection you delete is created again on the next sync, unless you untick the option.</p>
+</li>
+<li><p><strong>Safety:</strong> each service only gets a plain GET for its document. The registry&#39;s token and extra headers are never sent to the services.</p>
+</li>
+</ul>
+<h3 id="filing-what-you-sent-into-the-services-collections"><a class="anchor" href="#filing-what-you-sent-into-the-services-collections" aria-hidden="true" tabindex="-1">#</a>Filing what you sent into the services&#39; collections</h3>
+<p>For services with no document and no actuator, the collection can grow from the requests you send. In <strong>History</strong>, click the <strong>File into service collections</strong> button (next to the trash can), or right-click one entry and choose <strong>Save to its service&#39;s collection</strong>:</p>
+<ul>
+<li><strong>Which service:</strong> an entry belongs to a service when its URL starts with the service&#39;s variable (<code>{{orders_url}}/...</code>), or was sent to the service&#39;s URL or one of its instances&#39; (<code>http://10.0.1.5:8080/...</code>).</li>
+<li><strong>How it&#39;s saved:</strong> in the service&#39;s collection, in a <strong>From history</strong> folder, with the address replaced by the variable, so load balancing and traffic by instance apply. A service with no collection yet gets one, which its source then keeps like the others.</li>
+<li><strong>IDs:</strong> numbers, UUIDs and long hex IDs in the path become path variables named after the segment before them: <code>/orders/42</code> is saved as <code>/orders/:orderId</code>, with 42 as its value. Calls that differ only by an ID are saved once.</li>
+<li><strong>Left out:</strong> requests the collection already has (<code>/orders/42</code> when it has <code>/orders/:id</code>), requests already saved in a collection, failed ones and those answered 404 or 405. The message says how many were filed, how many were already there and how many weren&#39;t sent to a discovered service.</li>
+<li><strong>Later syncs</strong> keep the filed requests: a sync only changes the requests it made from a document.</li>
 </ul>
 <h3 id="openapi-documents-versioned"><a class="anchor" href="#openapi-documents-versioned" aria-hidden="true" tabindex="-1">#</a>OpenAPI documents, versioned</h3>
 <p>A source pointed at an OpenAPI (Swagger) document, JSON or YAML, keeps a collection with one request per operation. Each sync records the document&#39;s version and a fingerprint, so an unchanged document changes nothing. A new one is compared with the last: added, changed and removed operations are listed before anything is written, and you apply them when you&#39;re ready. Your own edits (values, scripts, tests, requests you added) are kept, and the report says where the document changed something you edited too.</p>
@@ -178,6 +201,7 @@
         <p class="docs-toc-title">On this page</p>
         <ul>
           <li><a href="#a-collection-for-every-discovered-service">A collection for every discovered service</a></li>
+          <li><a href="#filing-what-you-sent-into-the-services-collections">Filing what you sent into the services' collections</a></li>
           <li><a href="#openapi-documents-versioned">OpenAPI documents, versioned</a></li>
           <li><a href="#load-balancing-and-traffic-by-instance">Load balancing and traffic by instance</a></li>
           <li><a href="#payloads">Payloads</a></li>

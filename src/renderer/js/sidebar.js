@@ -419,12 +419,16 @@
   };
 
   function renderHistory(panel) {
-    panel.appendChild(toolbar(null, null, HD.button('', async () => {
-      if (!(await HD.confirm('Clear history', 'Delete all history entries?', { danger: true, okLabel: 'Clear' }))) return;
-      S.ws.history = [];
-      HD.save();
-      HD.renderSidebar();
-    }, { icon: 'trash', ghost: true, title: 'Clear history' })));
+    panel.appendChild(toolbar(null, null, [
+      // For services with no API document: what you sent becomes their collections (discovery.js).
+      HD.button('', () => HD.fileHistoryIntoServices(), { icon: 'layers', ghost: true, title: 'File into service collections: requests sent to discovered services are saved in each service\'s collection, with its URL variable' }),
+      HD.button('', async () => {
+        if (!(await HD.confirm('Clear history', 'Delete all history entries?', { danger: true, okLabel: 'Clear' }))) return;
+        S.ws.history = [];
+        HD.save();
+        HD.renderSidebar();
+      }, { icon: 'trash', ghost: true, title: 'Clear history' }),
+    ]));
     const list = h('div.tree');
     panel.appendChild(list);
     const f = filter.trim().toLowerCase();
@@ -455,6 +459,7 @@
             HD.save();
             HD.renderSidebar();
           } },
+          { label: 'Save to its service\'s collection', hint: 'a discovered service', onClick: () => HD.fileHistoryIntoServices([e]) },
           { label: 'Delete', danger: true, onClick: () => { S.ws.history.splice(S.ws.history.indexOf(e), 1); HD.save(); HD.renderSidebar(); } },
         ]),
       },

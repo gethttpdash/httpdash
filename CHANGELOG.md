@@ -5,6 +5,10 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### Added
+
+- **Collections for Spring Boot services with no API document:** discovery reads a service's `/actuator/mappings` when it publishes no OpenAPI document. Its controllers become folders and its handler methods requests, with path variables and required parameters filled in; Spring's own endpoints are left out. Later syncs keep the collection in step and your edits, as with a document.
+- **File history into service collections:** a History button (and a right-click item) saves the requests you sent to discovered services into each service's collection, with its URL variable. IDs in the path become path variables (`/orders/:orderId`), repeats and requests the collection already has are skipped, and a service with no collection gets one.
+
 - **Environment diagrams:** an environment's **Diagram** page draws where its requests go:
   - this computer and its tunnel
   - the service endpoints (its URL variables)
@@ -12,6 +16,7 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
   - the instances behind, grouped into network clusters by namespace, datacenter or zone and by network segment
 
   Built from discovery, DNS and the requests you send, with no agent in your services. Each instance shows its health and traffic (requests, share, p95, failures), flagged slow, failing, unhealthy or left the pool. Lines thicken with traffic and turn red where requests fail. It refreshes while shown; click a node for its details, and drag nodes to arrange them.
+
 - Service discovery keeps where each instance runs (address, node, Kubernetes namespace, Consul datacenter, Eureka zone) and what a Kubernetes Service is (type, cluster IP, outside address). Sync a source again to fill these in.
 - **gRPC requests:** **New → gRPC Request**, saved in collections like any request.
   - **Definitions** from server reflection (v1 and v1alpha) or from `.proto` files with import paths; Google's well-known types are built in.
@@ -23,7 +28,7 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
   - **Fetch schema** asks the endpoint by introspection, with the request's auth and login, and keeps it per endpoint.
   - The query editor then autocompletes, underlines errors and shows types on hover, and the variables editor checks each variable's type.
   - A query with several operations picks the one to run (`operationName`). **Prettify** formats it, and a **Schema** explorer browses types and fields, with search and click-to-insert.
-- **GraphQL subscriptions:** a `subscription` runs over a WebSocket (`graphql-transport-ws`, or the older `subscriptions-transport-ws`), with results in the Events view until the server completes it or you press **Stop**.
+- **GraphQL subsc`riptions:** a `subscription` runs over a WebSocket (`graphql-transport-ws`, or the older `subscriptions-transport-ws`), with results in the Events view until the server completes it or you press **Stop**.
 - **Documentation pages on httpdash.com:** the user guide as one page per topic at `/docs/`, with the topics on the left (grouped, with a filter), the page's sections on the right (highlighting the one being read), previous and next links, and a Topics menu on phones. `npm run docs` builds them from `USERGUIDE.md`.
 - **Flows (request orchestration):** a designer where requests are nodes you drag and connect, with Start, Execute, Condition and End nodes. Execute nodes pass values from their responses to later nodes (`{{login.token}}`), conditions branch on rules, and the End node's result tabs show the parts of responses you pick (`data.items`) as tables. Runs show each node's state live; nodes wait for everything before them, and the branch not taken is skipped. Nodes collapse to their title bar, and the side panel and results can be hidden or resized.
 - **A collection for every discovered service:** Consul, Eureka, Kubernetes and custom JSON sources can build a collection per service from its own OpenAPI document (looked for at `/v3/api-docs`, `/openapi.json` and other common paths, or yours), with requests on the service's variable so load balancing applies. Each sync keeps the collections in step with their documents and keeps your edits; the results table links each service to its collection or says why it has none.
@@ -49,6 +54,8 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 - **Search sees open tabs:** a tag, name or URL typed in an open tab counts in the sidebar search and tag suggestions right away, before it's saved. Open tabs that aren't saved yet appear under **Open tabs, not saved**.
 
 ### Changed
+
+- **Names say they can be changed:** a pencil follows the name of every request, collection, folder, environment, WebSocket and gRPC request, discovery source, monitor and team repository. Clicking it selects the name to type over it.
 - **Trace route marks both ends:** the table starts with this computer, marked **you** (its address, adapter, segment and kind), and the hop that is the address the request connected to is marked **instance**, or **proxy**. When that address never answers the trace, a note says so.
 - **Collection Runner results:** Passed and Failed (the cards and the filter) appear only when the requests have tests. A run without tests shows its requests, errors and average response time, with an **Errors** filter when a request couldn't be sent.
 - **Sidebar search suggestions open beside the sidebar,** when there's room, so they no longer cover the results while you type.
@@ -63,6 +70,9 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
   - You can drop after the last request in a folder.
 
 ### Fixed
+
+- The layout switch in the status bar kept its icon after switching (and after a change in Settings); it now shows the layout a click switches to, and says so.
+- **Resizers are all alike and cover nothing:** the sidebar's resizer lay over the sidebar's scroll bar, and the console's over its edge. The sidebar's, the console's, the request/response divider and the flow's results divider are now each a 6px band of their own between the parts they resize, with the same grip and hover color.
 - The WebSocket message editor was squeezed to one line; it has its full height again.
 - **A synced collection brings its environment:** **Open collection** on a discovery source selects the environment that source syncs into (a toast says so), and the Runner takes it too, when it is opened for that collection or the collection is picked in it. A Runner whose environment was deleted no longer shows "No environment" and fails every request on unresolved variables: it uses the collection's own environment, or the one selected. "No environment" chosen on purpose stays.
 - **Table view for a version's response:** versions keep the first 64 KB of a response, which cut large JSON short and hid the Table view. It now shows the items in the part that was kept, with a note saying so.
@@ -83,6 +93,7 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 ## [1.7.0] - 2026-10-21
 
 ### Added
+
 - **Test an endpoint like curl, and keep it:** for AI agents and the terminal.
   - **AI API:** `sendAdHoc` can run a request inside a collection and folder (by name or id), so their auth and automatic login apply. With `save`, a request that succeeded is kept there:
     - with its response as an example and the tag `ai`
@@ -94,6 +105,7 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 ## [1.6.0] - 2026-10-21
 
 ### Added
+
 - **Tunnels into internal networks:** reach services on a private network (a plant, a data center, a cluster) without a VPN, from **Settings → Tunnels**.
   - **Two kinds:** an **SSH jump host**, run with your system's `ssh -D` so your keys, agent, `~/.ssh/config` and known hosts apply (optional user, port, key file and further jump hosts; batch mode, so never a password prompt; new host keys only if you allow it), or a **SOCKS5 proxy** with an optional user name and password.
   - **Which requests:** a tunnel carries the hosts you list (`*.mes.corp`, `10.42.0.0/16`), or an environment sends all its requests through one. Names are resolved on the far side.
@@ -103,11 +115,13 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
   - "Leave out secrets" exports empty SOCKS passwords.
 
 ### Changed
+
 - The network trace waits at most 0.4 s for DNS details (they finish in the background and are kept for a minute), and doesn't ask DNS servers about `localhost` or single-label names, so a slow or blocked DNS server never holds up a response.
 
 ## [1.5.0] - 2026-10-21
 
 ### Added
+
 - **Where a request went on the network:** the Timeline has a **Network** section showing:
   - the host's alias chain (CNAME)
   - every address it resolves to, with TTLs, and the one connected to
@@ -116,14 +130,17 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
   - your own address and the network adapter the request left from.
 
   Split DNS (the resolver and DNS servers disagreeing) is flagged, and a proxy is noted. **Trace route** runs the system's traceroute and lists each hop with its segment. Traffic gets a **By network segment** table (and sheet, in every export format) when instances answer from more than one segment. Compare shows each instance's address. The AI API returns the trace with `sendRequest` and the addresses with `compareInstances`. Segment size (/24 and /64 by default) and the trace itself can be changed in **Settings → General**.
+
 - **Health while it runs:** give a request, folder or collection a health URL (`/healthz`, `/actuator/health`, or a full URL with variables) and HttpDash reads it before the request is sent, every 250 ms while it is in flight (the first reading as it goes out), and after it answers. A path is read on the request's own host, so a request sent to one instance reads that instance's health, also when comparing instances. The response's **Health** tab says whether the service stayed healthy, lists the fields that changed (before, range during, after) with a small chart of each over time, and shows every reading and how long the health endpoint took. Watch only some fields, send the request's Authorization header if the endpoint needs it, and use **Read it now** to see what an endpoint returns and pick fields. The Runner shows one health line per request, the CLI prints it, and the AI API's `sendRequest` returns it. Readings never fail the request: an endpoint that can't be reached is an unhealthy reading. Health settings travel with team sharing.
 
 ### Fixed
+
 - The Timeline's **Remote address** was missing for requests on a kept-alive connection.
 
 ## [1.4.0] - 2026-10-21
 
 ### Added
+
 - **Request versions, with their responses:** every distinct version of a request you send by hand (method, URL, params, headers, body, auth) is kept with the response it got, so you can switch back to any of them from **Versions** in the request's header, and see that response straight away. Sending the same thing again doesn't make a new version. Name and tag versions ("released orders", #smoke) in **Manage versions**; named and tagged versions show up in the sidebar search (and its suggestions) under their request. Runs and monitors don't add versions. Versions are your own working history: they stay in your workspace, not in the collection, so they aren't exported or shared; each request keeps 50, the named and tagged ones longest.
 - **Warnings when a request no longer fits its API:** for an API that comes from an OpenAPI source, each operation's shape is kept at every sync (its query and header parameters, required ones and allowed values, and its JSON body's fields and types). A request, and each of its versions, is checked against it: a banner says when its operation is gone or deprecated, a required parameter or field is missing, a value isn't one the spec allows, a field has the wrong type, or it sends something the spec doesn't know. Versions that no longer fit are marked ⚠ in the versions menu.
 - **AI agents can use HttpDash (OpenAPI and MCP):** turn on **Settings → AI access** and agents such as Claude can read your collections, environments and history; send requests and read the responses; set up the Runner (a collection, folder, chosen requests or tags), follow the run and read the results; compare instances; sync discovery and read traffic; create collections, folders and requests and change them; and see and use the screen, with a snapshot of the visible controls (tabs, tree items, buttons, fields, table toggles, scrollable areas) to click, type into, expand and scroll, plus screenshots of the window or any part of it. The API is described by an OpenAPI 3.1 document, and `httpdash mcp` serves it to Claude Code and Claude Desktop as tools. You choose what's allowed (read, run, edit, control the screen, reveal secrets; credentials and secret variables stay masked otherwise). It listens on this computer only, needs a token, refuses web pages, and stops while the app is locked or paused. The status bar shows when an agent is working, each screen action outlines what it touched, and **AI access** lists every call with its permission, result and time.
@@ -133,6 +150,7 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 - **Compare instances:** when a request's URL uses a service from service discovery with two or more healthy instances (the source is synced again first, so the instances are the registry's current ones), or a host that resolves to several addresses in DNS (round-robin DNS, Kubernetes headless services; each address is sent to directly, with the host name kept for TLS and the Host header), **Compare** next to Send sends it to every instance at once and compares their answers: status, headers and every field of a JSON body. The instance that answers differently from the rest is named, with each difference (say, `X-Version` 2.3.0 where the others say 2.4.1, or a missing `qty`), so a pod left on an old release, a stale cache or a config difference shows up in one click. Values that differ on every instance by nature (ids, timestamps, the instance's own name) are set apart, and can be ignored for the request with one click (`items[*].updatedAt` covers every item). Headers that always vary, such as `Date` or request ids, are ignored. Each instance's status, time and test results are listed, and **Show** opens any instance's full answer. The same payload goes to every instance; a POST, PUT, PATCH or DELETE asks first, as it runs once per instance. Variables changed by scripts are not kept, except a token saved by an auth dependency, which logs in once.
 
 ### Changed
+
 - **Calmer notifications:** toasts are now cards in the app's own colors, with a thin colored bar and an icon (green check, amber warning, red cross, blue info) instead of a solid colored fill. Errors are announced to screen readers as alerts.
 - **Faster, especially on HTTPS:** connections are kept open and reused (keep-alive), so requests to a host you just called skip DNS, TCP and the TLS handshake, usually the slowest part of a request to a real API. Each client-certificate setup keeps its own connections, and a connection the server closed while idle is retried once on a new one, as browsers do. The timeline says when a connection was reused; **Settings → Reuse connections** turns it off.
 - **Scripts start faster:** the sandbox prepares the next script's context while a request waits for its response, and builds the `pm` API from shared classes instead of dozens of new functions per script. With connection reuse, the benchmark's 500 requests with scripts and tests run in 0.32 s instead of 0.43 s.
@@ -141,6 +159,7 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 ## [1.3.0] - 2026-10-21
 
 ### Added
+
 - **Payloads:** give a request the variations it should be called with: named payloads, each with variables (used anywhere in the request, such as `{{orderId}}` in the URL or body, for that call only) and optionally its own body. Each call sends the next payload in turn or a random one, in Send, the Runner and Monitors; **Send with this** sends a chosen one. Import payloads from a CSV or JSON file (one per row: `name`, `body` and variables). The response, the Runner's results and the Traffic page say which payload was sent, and Traffic adds a **By payload** table, so a slow payload (say, a large payment's fraud check) can be told from a slow instance. With round robin, every payload goes to every instance in turn, so the two are never mixed up. A Runner run starts from the first payload; Monitors keep rotating.
 - **Load balancing and traffic by instance:** a discovery source keeps every instance it finds (Consul and Eureka instances, and, with the new Kubernetes **Pods** address mode, every pod behind a Service). Requests that use its variables can go to the first instance, each instance in turn (round robin) or a random one, in Send, the Runner and Monitors alike; unhealthy instances are skipped, and a value you set yourself (in the environment or a script) always wins. Each source has a **Traffic** page beside its configuration, live: requests and share, p50 and p95 response times, 2xx/4xx/5xx and connection errors, with instances that are much **slower** than their siblings or **failing** often flagged, and instances that got no requests listed too. Behind a load balancer, name the response header that says which instance answered (such as `X-Served-By`) and requests are counted by it. The Traffic report **exports** as Excel (by instance and recent requests), CSV, PDF, a PNG image, an HTML page, Markdown or JSON; instances that dropped out of the registry are marked **left the pool**. A **Recent requests** list shows each request as it happens: when it was sent, the gap in milliseconds since the previous response, the instance and its status and time. The response shows which instance answered, and a run's results add a table by instance.
 - **OpenAPI documents in Service discovery, with versioned sync:** point a source at an OpenAPI (Swagger) document, JSON or YAML, and its server becomes a base URL variable (`{{lots_url}}`) while every operation becomes a request in a collection that uses it. The token the document needs is placed in the environment for the requests' auth. Each sync records the document's version and a fingerprint of its content, so an unchanged document changes nothing, and a new one is compared with the last: added, changed (query params, path variables, headers, body, auth, responses, names) and removed operations are listed before anything is written, and you apply them when you're ready. Your own work is kept: values you typed, scripts and tests, requests you added, and any field you edited that the document also changed (the report says so). A request whose operation left the document is deleted only if you never changed it. A document that changed without a new `info.version` is flagged, and each applied version goes into the source's history. "Sync when HttpDash starts" only checks such a source and tells you when a new version is waiting. A Custom JSON source pointed at an OpenAPI document now says to use this type.
@@ -148,17 +167,20 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 - **Show / hide on every masked field:** an eye button in each token, password and secret field (service discovery, Import from a link, request auth, team access token, certificate passphrase, the lock) shows what you typed or pasted, so a long token can be checked before it's used.
 
 ### Changed
+
 - Runner: **Gap between requests (ms)** (was Delay) now waits before every request after the first, across iterations too; it used to skip the wait between iterations, so a one-request collection run for many iterations had no gap.
 - **Readable everywhere:** all text now meets WCAG AA contrast (4.5:1) in both themes. Toasts (success, warning, error) were hard to read, and so were the primary buttons in dark mode, muted labels and timestamps, status badges and method tags, placeholders in dark mode, and some code colors. `npm run audit:contrast` checks every screen in both themes.
 - OpenAPI import: when every operation uses the same auth, it's set once on the collection and the requests inherit it.
 - **License:** from this version on, HttpDash is licensed under the Functional Source License, Version 1.1, ALv2 Future License (FSL-1.1-ALv2). It stays free to use, at work too, and the source stays available; what it doesn't allow is offering HttpDash, or a fork, as a competing commercial product or service. Each version also becomes Apache 2.0 two years after its release. HttpDash 1.2.0 and earlier remain under the MIT License.
 
 ### Fixed
+
 - **Service discovery names follow the registry type:** a new source was named "Consul services" whatever type you then picked, and so was the environment its first sync created. Until you type a name of your own, the name now follows the type (for example "Custom JSON services"), along with the environment it created. Sources and environments saved with the old name are corrected when HttpDash starts.
 
 ## [1.2.0] - 2026-10-21
 
 ### Added
+
 - **Client certificates (mutual TLS):** add certificates per host (exact, wildcard or any) in **Settings → Certificates**, as CRT + KEY files or a PFX, with an optional passphrase. The Timeline shows which certificate was sent.
 - **Custom CA certificate:** trust your company's certificate authority without turning off SSL verification.
 - **Trust certificates installed on this computer** (on by default): CAs in the macOS Keychain, Windows certificate store or Linux system bundle are trusted, as in a browser, so company certificates work without setup.
@@ -172,22 +194,27 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 - OpenAPI imports now keep response examples, so the mock server works right after importing, and turn security schemes into auth (Bearer, Basic, API key, OAuth 2.0 with PKCE).
 
 ### Fixed
+
 - OpenAPI import: chained and escaped `$ref`s, relative server URLs, JSON variants such as `application/vnd.api+json`, named examples, parameter examples and Swagger 2 form fields.
 
 ## [1.1.0] - 2026-10-21
 
 ### Added
+
 ### Changed
+
 - **Large responses stay fast.** Responses over 2 MB show their first 512 KB with **Show all** and **Save to file** buttons, instead of freezing the window: a 20 MB JSON response now renders in about 40 ms instead of 2 seconds. Highlighting and code folding are turned off when you show all of a large response. The limit is in Settings → General.
 - Switching between response tabs no longer re-formats the body.
 - The window opens fully drawn instead of showing an empty frame first.
 - **Smaller downloads:** builds keep only the English Chromium locale files (about 11 MB less per installer), and the extra Windows installer that bundled both x64 and ARM64 (193 MB) is no longer built.
 
 ### Fixed
+
 - Postman collections using OAuth 2.0 with the password grant (`password_credentials`) now import correctly, and OAuth 2.0 settings export with Postman's parameter names, including the callback URL, PKCE method and client authentication.
 - Public OAuth clients (no client secret) send `client_id` in the request body instead of an empty Basic Auth header.
 
 ### Security
+
 - Scripts now run in a real sandbox: QuickJS, a separate JavaScript engine compiled to WebAssembly, with a fresh engine per script and limits on time (30 s), memory (256 MB) and stack depth. Scripts can no longer reach Node, files or other processes, which matters most for collections that arrive through team sync. Previously they ran in Node's `vm` module, which a script could escape.
 - OAuth 2.0 access and refresh tokens are never written to team repositories; each person keeps their own when pulling the team's changes. Refresh tokens are also left out of exports with "Leave out secrets" and flagged by the secret scan.
 
@@ -196,6 +223,7 @@ Notable changes to HttpDash. The format follows [Keep a Changelog](https://keepa
 First release.
 
 ### Added
+
 - Requests with any method, params, headers, every body type (raw, form-data with files, URL-encoded, binary, GraphQL) and cURL paste.
 - Auth: Basic, Bearer, API key, Digest, OAuth 2.0 (client credentials and password grants) and AWS Signature v4, inherited through collections and folders.
 - **Auth dependencies:** a login request runs first when the token is missing or expired, with optional retry on 401.
