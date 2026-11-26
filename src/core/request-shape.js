@@ -120,8 +120,10 @@ const pathPattern = (p) => new RegExp(`^${p.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
 /**
  * The operation a request is for: by the op it was generated from, or by its method and its path
  * after {{variable}} (the source's base URL variable). Returns { key, shape } — shape null when the
- * request is for this API but no operation has that method and path any more — or null when the
- * request isn't for this API at all.
+ * request was generated from an operation the spec no longer has — or null when there is nothing to
+ * check it against: it isn't for this API, or it was written by hand (a login, an endpoint the
+ * document leaves out) for a method and path the spec doesn't list. Only a request made from the
+ * spec can have lost its operation.
  */
 function findShape(def, shapes, { op, variable } = {}) {
   if (!shapes) return null;
@@ -131,7 +133,7 @@ function findShape(def, shapes, { op, variable } = {}) {
   const path = (m[1] || '/').replace(/\/:([A-Za-z_][\w-]*)/g, '/{$1}');
   const method = String(def.method || 'GET').toUpperCase();
   for (const [key, shape] of Object.entries(shapes)) if (shape.method === method && pathPattern(shape.path).test(path)) return { key, shape };
-  return { key: `${method} ${path}`, shape: null };
+  return null;
 }
 
 module.exports = { shapesOf, checkRequest, findShape };

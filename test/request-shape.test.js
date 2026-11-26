@@ -55,6 +55,8 @@ test('requests are matched to their operation by the op they came from, or by me
   assert.deepStrictEqual(findShape(def({}), shapes, { op: 'GET /gone' }), { key: 'GET /gone', shape: null });
   assert.strictEqual(findShape(def({ url: '{{lots_url}}/lots/L-77?x=1' }), shapes, { variable: 'lots_url' }).key, 'GET /lots/{id}');
   assert.strictEqual(findShape(def({ url: '{{lots_url}}/lots/:id' }), shapes, { variable: 'lots_url' }).key, 'GET /lots/{id}');
-  assert.deepStrictEqual(findShape(def({ method: 'DELETE', url: '{{lots_url}}/lots_for_erp' }), shapes, { variable: 'lots_url' }), { key: 'DELETE /lots_for_erp', shape: null });
+  // Written by hand for an endpoint the spec doesn't list (a login, say): nothing to check, not "removed".
+  assert.strictEqual(findShape(def({ method: 'DELETE', url: '{{lots_url}}/lots_for_erp' }), shapes, { variable: 'lots_url' }), null);
+  assert.strictEqual(findShape(def({ method: 'POST', url: '{{lots_url}}/login' }), shapes, { variable: 'lots_url' }), null);
   assert.strictEqual(findShape(def({ url: 'https://elsewhere.example/x' }), shapes, { variable: 'lots_url' }), null, 'not for this API');
 });
